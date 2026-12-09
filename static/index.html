@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>🌸 中东香水外贸 · 社媒智能监控与多维报表工作台</title>
+    <link rel="stylesheet" href="css/style.css?v=20261123_v4" />
+    <!-- ECharts 数据可视化库 (主备双CDN保障) -->
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"
+            onerror="this.onerror=null;this.src='https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.0/echarts.min.js'"></script>
+</head>
+<body>
+    <!-- 柔和马卡龙粉背景氛围光晕 -->
+    <div class="bg-decor-circle bg-decor-1"></div>
+    <div class="bg-decor-circle bg-decor-2"></div>
+    <div class="bg-decor-circle bg-decor-3"></div>
+
+    <div class="app-container">
+        <!-- 顶部品牌栏与多时区时钟 -->
+        <header class="top-header">
+            <div class="brand-area">
+                <div class="brand-logo" title="Middle East Perfume B2B Social Hub">🌸</div>
+                <div class="brand-title">
+                    <h1>
+                        中东香水外贸 · 社媒智能监控工作台
+                        <span class="brand-tag">✨ Oud & Luxury Gift Box B2B</span>
+                    </h1>
+                    <p class="brand-subtitle">
+                        全矩阵追踪 TikTok / Instagram / Facebook 流量漏斗 · 聚焦 WhatsApp 私信留资转化 · 每日 16:00 自动抓取诊断
+                    </p>
+                </div>
+            </div>
+
+            <div class="header-right">
+                <div class="world-clock-pill" title="中东目标市场与北京实时时差对照">
+                    <span class="clock-item">🇨🇳 北京 <strong id="clock-bj">--:--:--</strong></span>
+                    <span>|</span>
+                    <span class="clock-item">🇦🇪 迪拜 <strong id="clock-dubai">--:--</strong></span>
+                    <span>|</span>
+                    <span class="clock-item">🇸🇦 沙特 <strong id="clock-riyadh">--:--</strong></span>
+                </div>
+
+                <div class="status-pill" onclick="openSettingsModal()" title="最近一次自动或手动抓取完成时间">
+                    <span class="dot dot-green" id="scrape-time-dot"></span>
+                    <span id="top-last-scrape-text">🕒 最近抓取: 加载中...</span>
+                </div>
+
+                <div class="status-pill" onclick="openSettingsModal()" title="点击查看或配置每日16:00定时任务与Chrome调试端口">
+                    <span class="dot dot-green" id="sched-dot"></span>
+                    <span id="sched-badge-text">⏰ 每日 16:00 自动调度中</span>
+                </div>
+
+                <div class="status-pill" onclick="openSettingsModal()" title="点击配置 Chrome 远程调试端口与 DeepSeek/OpenAI API Key">
+                    <span class="dot dot-pink" id="chrome-dot"></span>
+                    <span id="chrome-badge-text">🌐 Chrome 调试 & AI 设置</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- 多维板块切换 Tab 导航栏 -->
+        <nav class="tabs-bar">
+            <div class="tab-buttons">
+                <button class="tab-btn active" data-tab="daily" onclick="switchTab('daily')">
+                    🌸 每日日报
+                </button>
+                <button class="tab-btn" data-tab="weekly" onclick="switchTab('weekly')">
+                    📈 每周周报
+                </button>
+                <button class="tab-btn" data-tab="monthly" onclick="switchTab('monthly')">
+                    🗓️ 每月月报
+                </button>
+                <button class="tab-btn" data-tab="entry" onclick="switchTab('entry')">
+                    ✍️ 数据录入/导入管理
+                </button>
+            </div>
+
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button class="btn btn-soft" onclick="triggerNowPipeline()">
+                    ⚡ 立即执行抓取 & AI诊断
+                </button>
+                <button class="btn btn-outline" onclick="openSettingsModal()">
+                    ⚙️ API Key / 调试端口配置
+                </button>
+            </div>
+        </nav>
+
+        <!-- ======================================================== -->
+        <!-- 板块 1：【每日日报】 -->
+        <!-- ======================================================== -->
+        <section id="tab-daily" class="tab-panel active">
+            <div class="section-toolbar">
+                <div class="toolbar-left">
+                    <h2>🌷 昨日各平台社媒战报与 AI 外贸实战复盘</h2>
+                    <label style="font-size:13px; color:var(--text-secondary);">选择报表日期：</label>
+                    <select id="daily-date-select" class="pink-select" onchange="loadDailyReport(this.value, false)"></select>
+                </div>
+                <div class="toolbar-right">
+                    <button class="btn btn-primary" onclick="copyReportText('daily-copy-textarea', '每日日报文本已复制到剪贴板！可直接粘贴至微信/飞书群 🌸')">
+                        📋 一键复制日报文本
+                    </button>
+                    <button class="btn btn-soft" onclick="refreshDailyAI()">
+                        🪄 重新生成 AI 建议
+                    </button>
+                    <button class="btn btn-outline" onclick="exportArchive('daily')">
+                        📥 导出日报存档 (.md)
+                    </button>
+                    <button class="btn btn-outline" onclick="exportArchive('all_csv')">
+                        📊 导出数据表 (.csv)
+                    </button>
+                </div>
+            </div>
+
+            <!-- 4个核心 KPI 卡片 -->
+            <div class="kpi-grid" id="daily-kpi-grid">
+                <div class="kpi-card highlight-inquiry">
+                    <div class="kpi-header">
+                        <span class="kpi-label">💬 询盘量 / WhatsApp 私信留资数</span>
+                        <div class="kpi-icon">💬</div>
+                    </div>
+                    <div class="kpi-value" id="d-kpi-inquiries">--</div>
+                    <div class="kpi-footer">
+                        <span id="d-kpi-inquiries-dod" class="badge-trend badge-up">--</span>
+                        <span id="d-kpi-conv-rate">留资转化率: --%</span>
+                    </div>
+                </div>
+
+                <div class="kpi-card">
+                    <div class="kpi-header">
+                        <span class="kpi-label">👀 昨日全网总播放 / 曝光量</span>
+                        <div class="kpi-icon">✨</div>
+                    </div>
+                    <div class="kpi-value" id="d-kpi-views">--</div>
+                    <div class="kpi-footer">
+                        <span id="d-kpi-views-dod" class="badge-trend badge-up">--</span>
+                        <span id="d-kpi-posts">昨日发帖: -- 条</span>
+                    </div>
+                </div>
+
+                <div class="kpi-card">
+                    <div class="kpi-header">
+                        <span class="kpi-label">💖 社媒总互动量 (赞/评/转)</span>
+                        <div class="kpi-icon">🎀</div>
+                    </div>
+                    <div class="kpi-value" id="d-kpi-interactions">--</div>
+                    <div class="kpi-footer">
+                        <span id="d-kpi-interactions-dod" class="badge-trend badge-up">--</span>
+                        <span id="d-kpi-eng-rate">综合互动率: --%</span>
+                    </div>
+                </div>
+
+                <div class="kpi-card">
+                    <div class="kpi-header">
+                        <span class="kpi-label">🔗 主页访问 / Bio 链接点击</span>
+                        <div class="kpi-icon">🧴</div>
+                    </div>
+                    <div class="kpi-value" id="d-kpi-pv">--</div>
+                    <div class="kpi-footer">
+                        <span id="d-kpi-pv-dod" class="badge-trend badge-up">--</span>
+                        <span>中东 B2B 意向访客</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 分平台详细数据卡片 (含账号ID、账号名称、最近抓取时间、单平台抓取反馈) -->
+            <div class="platform-cards-grid" id="daily-platform-cards"></div>
+
+            <!-- 每次抓取情况实时反馈看板 -->
+            <div class="feedback-panel-card" id="daily-scrape-feedback-panel">
+                <div class="card-title-row" style="margin-bottom:12px;">
+                    <div class="card-title">
+                        📡 每次抓取情况反馈看板（监控账号 ID / 账号名称 / 最近抓取时间 / 抓取结果反馈）
+                        <span class="brand-tag" id="d-last-scrape-badge">🕒 最近抓取时间：--</span>
+                    </div>
+                    <div style="display:flex; gap:8px;">
+                        <button class="btn btn-soft btn-sm" onclick="triggerNowPipeline()">
+                            ⚡ 立即抓取一次并查看反馈
+                        </button>
+                        <button class="btn btn-outline btn-sm" onclick="openSettingsModal()">
+                            👤 配置监控账号 ID / 名称
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 实时抓取触发反馈横幅 (点击立即抓取时高亮展开) -->
+                <div id="live-scrape-result-banner" style="display:none; margin-bottom:12px;" class="scrape-feedback-banner"></div>
+
+                <!-- 历次抓取任务详细反馈列表 -->
+                <div class="feedback-log-list" id="daily-scrape-feedback-list">
+                    <div style="color:var(--text-secondary); font-size:13px;">正在加载历次抓取情况反馈记录...</div>
+                </div>
+            </div>
+
+            <!-- 可视化图表区：数据占比图 + 转化漏斗图 -->
+            <div class="charts-grid-2">
+                <div class="chart-card">
+                    <div class="card-title-row">
+                        <div class="card-title">🍩 各平台曝光量 vs WhatsApp 询盘量占比分布</div>
+                        <span class="platform-badge">双环对比可视分析</span>
+                    </div>
+                    <div id="chart-daily-share" class="chart-box"></div>
+                </div>
+
+                <div class="chart-card">
+                    <div class="card-title-row">
+                        <div class="card-title">⏳ 中东香水 B2B 社媒引流 ➔ WhatsApp 留资转化漏斗</div>
+                        <span class="platform-badge">四阶转化诊断</span>
+                    </div>
+                    <div id="chart-daily-funnel" class="chart-box"></div>
+                </div>
+            </div>
+
+            <!-- AI 智能复盘与【建议之后怎么做】三大落地板块 -->
+            <div class="ai-section-card">
+                <div class="card-title-row" style="margin-bottom:16px;">
+                    <div class="card-title" style="font-size:18px;">
+                        🧠 AI 智能复盘与「建议之后怎么做」实战指南
+                        <span class="brand-tag" id="daily-ai-model-badge">AI 引擎</span>
+                    </div>
+                    <button class="btn btn-primary btn-sm" onclick="copyReportText('daily-copy-textarea', '已复制完整日报与AI建议！🌸')">
+                        📋 一键复制日报全文
+                    </button>
+                </div>
+
+                <!-- 昨日数据复盘与转化漏斗诊断 -->
+                <div class="ai-diagnosis-banner">
+                    <h4>📊 昨日整体复盘总结</h4>
+                    <p id="ai-summary-text">正在加载复盘分析...</p>
+                    <h4 style="margin-top:12px;">🔍 转化漏斗深度诊断</h4>
+                    <p id="ai-funnel-text" style="margin-bottom:0;">正在加载漏斗诊断...</p>
+                </div>
+
+                <!-- 建议之后怎么做：三大核心卡片 -->
+                <div class="action-advice-grid">
+                    <div class="advice-card">
+                        <div class="advice-card-head">
+                            <div class="advice-icon topic">🎬</div>
+                            <div>
+                                <h4>1. 选题与钩子微调</h4>
+                                <span>留香时间 · 浓香挂壁 · 礼盒现货 · OEM样品</span>
+                            </div>
+                        </div>
+                        <div class="advice-body" id="ai-topic-text">加载中...</div>
+                    </div>
+
+                    <div class="advice-card">
+                        <div class="advice-card-head">
+                            <div class="advice-icon cta">💬</div>
+                            <div>
+                                <h4>2. 私信与 WhatsApp 引导动作</h4>
+                                <span>评论区置顶钩子 · 主页 Bio 优化 · 留资诱饵</span>
+                            </div>
+                        </div>
+                        <div class="advice-body" id="ai-cta-text">加载中...</div>
+                    </div>
+
+                    <div class="advice-card">
+                        <div class="advice-card-head">
+                            <div class="advice-icon clock">🕌</div>
+                            <div>
+                                <h4>3. 最佳发布时段（中东时差）</h4>
+                                <span>对齐沙特 (UTC+3) & 迪拜 (UTC+4) 黄金档</span>
+                            </div>
+                        </div>
+                        <div class="advice-body" id="ai-time-text">加载中...</div>
+                    </div>
+                </div>
+
+                <!-- 可编辑与一键复制的纯文本日报预览框 -->
+                <div class="copy-preview-box">
+                    <div class="copy-preview-header">
+                        <span style="font-size:13px; font-weight:700; color:var(--primary-pink);">
+                            📝 日报纯享文本预览（支持直接微调后点击右侧按钮一键复制发群）
+                        </span>
+                        <button class="btn btn-soft btn-sm" onclick="copyReportText('daily-copy-textarea', '日报文本已成功复制！🌸')">
+                            📋 复制下方日报文本
+                        </button>
+                    </div>
+                    <textarea id="daily-copy-textarea" class="copy-textarea"></textarea>
+                </div>
+            </div>
+        </section>
+
+        <!-- ======================================================== -->
+        <!-- 板块 2：【每周周报】 -->
+        <!-- ======================================================== -->
+        <section id="tab-weekly" class="tab-panel">
+            <div class="section-toolbar">
+                <div class="toolbar-left">
+                    <h2>📈 7 天趋势聚合与周度环比增长周报</h2>
+                    <label style="font-size:13px; color:var(--text-secondary);">周报截止日期：</label>
+                    <select id="weekly-date-select" class="pink-select" onchange="loadWeeklyReport(this.value)"></select>
+                    <span id="weekly-period-badge" class="platform-badge">--</span>
+                </div>
+                <div class="toolbar-right">
+                    <button class="btn btn-primary" onclick="copyReportText('weekly-copy-textarea', '每周周报文本已复制到剪贴板！🌸')">
+                        📋 一键复制周报文本
+                    </button>
+                    <button class="btn btn-outline" onclick="exportArchive('weekly')">
+                        📥 导出周报存档 (.md)
+                    </button>
+                </div>
+            </div>
+
+            <!-- 周度环比 KPI 卡片 -->
+            <div class="kpi-grid">
+                <div class="kpi-card highlight-inquiry">
+                    <div class="kpi-header">
+                        <span class="kpi-label">🔥 本周累计 WhatsApp 询盘量</span>
+                        <div class="kpi-icon">💬</div>
+                    </div>
+                    <div class="kpi-value" id="w-kpi-inquiries">--</div>
+                    <div class="kpi-footer">
+                        <span id="w-kpi-inquiries-wow" class="badge-trend badge-up">--</span>
+                        <span id="w-kpi-prev-inq">上周: -- 条</span>
+                    </div>
+                </div>
+
+                <div class="kpi-card">
+                    <div class="kpi-header">
+                        <span class="kpi-label">📊 本周 7 天累计播放 / 曝光</span>
+                        <div class="kpi-icon">🚀</div>
+                    </div>
+                    <div class="kpi-value" id="w-kpi-views">--</div>
+                    <div class="kpi-footer">
+                        <span id="w-kpi-views-wow" class="badge-trend badge-up">--</span>
+                        <span id="w-kpi-prev-views">上周: --</span>
+                    </div>
+                </div>
+
+                <div class="kpi-card">
+                    <div class="kpi-header">
+                        <span class="kpi-label">💞 本周累计社媒总互动</span>
+                        <div class="kpi-icon">🌸</div>
+                    </div>
+                    <div class="kpi-value" id="w-kpi-interactions">--</div>
+                    <div class="kpi-footer">
+                        <span id="w-kpi-interactions-wow" class="badge-trend badge-up">--</span>
+                        <span id="w-kpi-conv">平均留资转化率: --%</span>
+                    </div>
+                </div>
+
+                <div class="kpi-card">
+                    <div class="kpi-header">
+                        <span class="kpi-label">🏆 本周获客销冠渠道 & 品类</span>
+                        <div class="kpi-icon">👑</div>
+                    </div>
+                    <div class="kpi-value" id="w-kpi-best-plat" style="font-size:22px;">--</div>
+                    <div class="kpi-footer">
+                        <span id="w-kpi-best-cat" style="font-weight:700; color:var(--primary-pink);">--</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 周报双图：7天趋势折线柱状混合图 + 本周vs上周各平台环比对比图 -->
+            <div class="charts-grid-2">
+                <div class="chart-card">
+                    <div class="card-title-row">
+                        <div class="card-title">📈 近 7 天播放量与 WhatsApp 询盘量双轴趋势图</div>
+                        <span class="platform-badge">折线 + 柱状图</span>
+                    </div>
+                    <div id="chart-weekly-trend" class="chart-box-lg"></div>
+                </div>
+
+                <div class="chart-card">
+                    <div class="card-title-row">
+                        <div class="card-title">📊 各平台「本周 vs 上周」询盘与播放量环比对比</div>
+                        <span class="platform-badge">周度环比增长 (WoW)</span>
+                    </div>
+                    <div id="chart-weekly-wow" class="chart-box-lg"></div>
+                </div>
+            </div>
+
+            <!-- 周报复盘与分平台周度环比明细表 -->
+            <div class="ai-section-card">
+                <div class="card-title-row">
+                    <div class="card-title">📋 本周各平台环比明细与爆款香水品类复盘</div>
+                </div>
+                <div class="ai-diagnosis-banner" style="margin-top:10px;">
+                    <h4>💡 周度增长洞察与下周排期重点</h4>
+                    <p id="weekly-summary-text" style="margin-bottom:0;"></p>
+                </div>
+
+                <div class="table-wrap" style="margin-bottom:18px;">
+                    <table class="pink-table">
+                        <thead>
+                            <tr>
+                                <th>社媒平台</th>
+                                <th>👤 抓取账号名称 + 🆔 账号 ID</th>
+                                <th>🕒 最近抓取时间</th>
+                                <th>📡 本次抓取反馈</th>
+                                <th>本周播放量</th>
+                                <th>上周播放量</th>
+                                <th>播放量周环比</th>
+                                <th>本周 WhatsApp 询盘</th>
+                                <th>上周 WhatsApp 询盘</th>
+                                <th>询盘周环比</th>
+                                <th>主页→留资转化率</th>
+                            </tr>
+                        </thead>
+                        <tbody id="weekly-table-body"></tbody>
+                    </table>
+                </div>
+
+                <div class="copy-preview-box">
+                    <div class="copy-preview-header">
+                        <span style="font-size:13px; font-weight:700; color:var(--primary-pink);">
+                            📝 周报汇总纯享文本（可一键复制存档）
+                        </span>
+                        <button class="btn btn-soft btn-sm" onclick="copyReportText('weekly-copy-textarea', '周报文本已复制！🌸')">
+                            📋 复制周报文本
+                        </button>
+                    </div>
+                    <textarea id="weekly-copy-textarea" class="copy-textarea"></textarea>
+                </div>
+            </div>
+        </section>
+
+        <!-- ======================================================== -->
+        <!-- 板块 3：【每月月报】 -->
+        <!-- ======================================================== -->
+        <section id="tab-monthly" class="tab-panel">
+            <div class="section-toolbar">
+                <div class="toolbar-left">
+                    <h2>🗓️ 整月数据复盘与全平台增长曲线月报</h2>
+                    <label style="font-size:13px; color:var(--text-secondary);">统计月份范围：</label>
+                    <select id="monthly-select" class="pink-select" onchange="loadMonthlyReport(this.value)"></select>
+                </div>
+                <div class="toolbar-right">
+                    <button class="btn btn-primary" onclick="copyReportText('monthly-copy-textarea', '每月月报文本已复制到剪贴板！🌸')">
+                        📋 一键复制月报文本
+                    </button>
+                    <button class="btn btn-outline" onclick="exportArchive('monthly')">
+                        📥 导出月报存档 (.md)
+                    </button>
+                </div>
+            </div>
+
+            <!-- 月度汇总 KPI 卡片 -->
+            <div class="kpi-grid">
+                <div class="kpi-card highlight-inquiry">
+                    <div class="kpi-header">
+                        <span class="kpi-label">💎 整月累计 WhatsApp 私信询盘</span>
+                        <div class="kpi-icon">💬</div>
+                    </div>
+                    <div class="kpi-value" id="m-kpi-inquiries">--</div>
+                    <div class="kpi-footer">
+                        <span id="m-kpi-inq-mom" class="badge-trend badge-up">--</span>
+                        <span id="m-kpi-conv">月综合留资率: --%</span>
+                    </div>
+                </div>
+
+                <div class="kpi-card">
+                    <div class="kpi-header">
+                        <span class="kpi-label">🌍 整月全平台累计曝光量</span>
+                        <div class="kpi-icon">📈</div>
+                    </div>
+                    <div class="kpi-value" id="m-kpi-views">--</div>
+                    <div class="kpi-footer">
+                        <span id="m-kpi-views-mom" class="badge-trend badge-up">--</span>
+                        <span id="m-kpi-posts">累计发帖: -- 条</span>
+                    </div>
+                </div>
+
+                <div class="kpi-card">
+                    <div class="kpi-header">
+                        <span class="kpi-label">✨ 整月社媒总互动量</span>
+                        <div class="kpi-icon">💝</div>
+                    </div>
+                    <div class="kpi-value" id="m-kpi-interactions">--</div>
+                    <div class="kpi-footer">
+                        <span id="m-kpi-pv">主页点击: -- 次</span>
+                        <span>中东精准流量沉淀</span>
+                    </div>
+                </div>
+
+                <div class="kpi-card">
+                    <div class="kpi-header">
+                        <span class="kpi-label">🧴 月度王牌香水品类 & 渠道</span>
+                        <div class="kpi-icon">🏆</div>
+                    </div>
+                    <div class="kpi-value" id="m-kpi-best-plat" style="font-size:22px;">--</div>
+                    <div class="kpi-footer">
+                        <span id="m-kpi-best-cat" style="font-weight:700; color:var(--primary-pink);">--</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 整月全平台增长曲线大图 + 香水品类南丁格尔玫瑰图 -->
+            <div class="charts-grid-2">
+                <div class="chart-card">
+                    <div class="card-title-row">
+                        <div class="card-title">🌊 整月全平台流量与 WhatsApp 询盘增长曲线</div>
+                        <span class="platform-badge">全平台逐日演进曲线</span>
+                    </div>
+                    <div id="chart-monthly-curve" class="chart-box-lg"></div>
+                </div>
+
+                <div class="chart-card">
+                    <div class="card-title-row">
+                        <div class="card-title">🌹 中东香水各产品垂类 WhatsApp 询盘贡献占比</div>
+                        <span class="platform-badge">垂类选品罗盘</span>
+                    </div>
+                    <div id="chart-monthly-category" class="chart-box-lg"></div>
+                </div>
+            </div>
+
+            <!-- 月度复盘与全平台矩阵表 -->
+            <div class="ai-section-card">
+                <div class="card-title-row">
+                    <div class="card-title">🎯 整月深度复盘与各平台矩阵汇总</div>
+                </div>
+
+                <div class="ai-diagnosis-banner" style="margin-top:10px;">
+                    <h4>🌸 月度战略复盘与下月目标</h4>
+                    <p id="monthly-review-text" style="white-space:pre-line; margin-bottom:0;"></p>
+                </div>
+
+                <div class="table-wrap" style="margin-bottom:18px;">
+                    <table class="pink-table">
+                        <thead>
+                            <tr>
+                                <th>平台名称</th>
+                                <th>👤 抓取账号名称 + 🆔 账号 ID</th>
+                                <th>🕒 最近抓取时间</th>
+                                <th>📡 本次抓取反馈</th>
+                                <th>月度总曝光</th>
+                                <th>曝光占比</th>
+                                <th>总互动量</th>
+                                <th>综合互动率</th>
+                                <th>主页访问量</th>
+                                <th>WhatsApp 询盘留资</th>
+                                <th>询盘贡献占比</th>
+                                <th>留资转化率</th>
+                            </tr>
+                        </thead>
+                        <tbody id="monthly-table-body"></tbody>
+                    </table>
+                </div>
+
+                <div class="copy-preview-box">
+                    <div class="copy-preview-header">
+                        <span style="font-size:13px; font-weight:700; color:var(--primary-pink);">
+                            📝 月报完整存档文本
+                        </span>
+                        <button class="btn btn-soft btn-sm" onclick="copyReportText('monthly-copy-textarea', '月报文本已复制！🌸')">
+                            📋 复制月报文本
+                        </button>
+                    </div>
+                    <textarea id="monthly-copy-textarea" class="copy-textarea"></textarea>
+                </div>
+            </div>
+        </section>
+
+        <!-- ======================================================== -->
+        <!-- 板块 4：【数据录入 / 导入管理】 -->
+        <!-- ======================================================== -->
+        <section id="tab-entry" class="tab-panel">
+            <div class="section-toolbar">
+                <div class="toolbar-left">
+                    <h2>✍️ 手动单条录入 & CSV/Excel 批量导入管理（双轨制数据中心）</h2>
+                </div>
+                <div class="toolbar-right">
+                    <a class="btn btn-soft" href="/api/metrics/template" download>
+                        📥 下载 CSV 标准导入模板
+                    </a>
+                    <button class="btn btn-outline" onclick="exportArchive('all_csv')">
+                        📦 一键导出全库历史数据 (.csv)
+                    </button>
+                </div>
+            </div>
+
+            <div class="entry-layout">
+                <!-- 左侧：表单单条快捷录入/修改 -->
+                <div class="chart-card">
+                    <div class="card-title-row">
+                        <div class="card-title">📝 单条社媒数据快捷录入 / 覆盖更新</div>
+                        <button class="btn btn-outline btn-sm" onclick="fillDemoEntryForm()">🎲 填入今日拟真示例</button>
+                    </div>
+                    <p style="font-size:12.5px; color:var(--text-secondary); margin-bottom:14px;">
+                        若同一「日期 + 平台」已存在记录，提交后将自动更新该记录并实时重算当日 AI 诊断建议。
+                    </p>
+
+                    <form id="manual-entry-form" onsubmit="submitManualMetric(event)">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label>📅 数据日期 (YYYY-MM-DD)</label>
+                                <input type="date" id="f-date" class="pink-input" required />
+                            </div>
+                            <div class="form-group">
+                                <label>📱 社媒平台</label>
+                                <select id="f-platform" class="pink-select" required onchange="syncAccountFieldsForPlatform(this.value)">
+                                    <option value="TikTok">TikTok (短视频主阵地)</option>
+                                    <option value="Instagram">Instagram (Reels/精品图文)</option>
+                                    <option value="Facebook">Facebook (批发商社群/主页)</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label>👤 抓取/绑定账号名称 (Account Name)</label>
+                                <input type="text" id="f-account-name" class="pink-input" placeholder="例如：Royal Oud Perfume Factory 🇦🇪" value="Royal Oud Perfume Factory 🇦🇪" required />
+                            </div>
+                            <div class="form-group">
+                                <label>🆔 抓取/绑定账号 ID / Handle</label>
+                                <input type="text" id="f-account-id" class="pink-input" placeholder="例如：@royal.oud.factory (ID: TK-88492015)" value="@royal.oud.factory (ID: TK-88492015)" required />
+                            </div>
+
+                            <div class="form-group">
+                                <label>👀 播放量 / 曝光量 (Views)</label>
+                                <input type="number" id="f-views" class="pink-input" min="0" value="25800" required />
+                            </div>
+                            <div class="form-group">
+                                <label>💬 询盘量 / WhatsApp 私信留资数 (核心🔥)</label>
+                                <input type="number" id="f-inquiries" class="pink-input" min="0" value="52" required style="border-color:#EC407A; background:#FFF0F5;" />
+                            </div>
+
+                            <div class="form-group">
+                                <label>❤️ 点赞数 (Likes)</label>
+                                <input type="number" id="f-likes" class="pink-input" min="0" value="1780" />
+                            </div>
+                            <div class="form-group">
+                                <label>💭 评论数 (Comments)</label>
+                                <input type="number" id="f-comments" class="pink-input" min="0" value="245" />
+                            </div>
+
+                            <div class="form-group">
+                                <label>🔁 分享转发数 (Shares)</label>
+                                <input type="number" id="f-shares" class="pink-input" min="0" value="320" />
+                            </div>
+                            <div class="form-group">
+                                <label>🔗 主页访问 / Bio点击 (Profile Visits)</label>
+                                <input type="number" id="f-pv" class="pink-input" min="0" value="810" />
+                            </div>
+
+                            <div class="form-group">
+                                <label>🎬 当日发布作品数</label>
+                                <input type="number" id="f-posts" class="pink-input" min="1" value="3" />
+                            </div>
+                            <div class="form-group">
+                                <label>🧴 主打中东香水垂类</label>
+                                <select id="f-category" class="pink-select">
+                                    <option value="乌木沉香系列 (Oud & Agarwood)">乌木沉香系列 (Oud & Agarwood)</option>
+                                    <option value="迪拜皇家礼盒定制 (Luxury Gift Set)">迪拜皇家礼盒定制 (Luxury Gift Set)</option>
+                                    <option value="72h长效浓香精 (Extrait de Parfum)">72h长效浓香精 (Extrait de Parfum)</option>
+                                    <option value="大马士革玫瑰×琥珀 (Rose & Amber)">大马士革玫瑰×琥珀 (Rose & Amber)</option>
+                                    <option value="OEM/ODM批发样品包 (B2B Sample Kit)">OEM/ODM批发样品包 (B2B Sample Kit)</option>
+                                    <option value="传统阿拉伯熏香 (Bakhoor & Incense)">传统阿拉伯熏香 (Bakhoor & Incense)</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group full-width">
+                                <label>✨ 代表作标题 / 爆款卖点备注</label>
+                                <input type="text" id="f-title" class="pink-input" placeholder="例如：Royal Oud 72h 迪拜实测留香 + 50瓶起订OEM样品包" value="Royal Oud 72h 迪拜实测留香 + 批发样品包开箱" />
+                            </div>
+                        </div>
+
+                        <div style="margin-top:16px; display:flex; gap:10px;">
+                            <button type="submit" class="btn btn-primary" style="flex:1; justify-content:center;">
+                                💾 保存数据并更新 AI 报表
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- 右侧：CSV / Excel 批量上传与模板说明 -->
+                <div class="chart-card">
+                    <div class="card-title-row">
+                        <div class="card-title">📂 CSV / Excel 表格批量补录导入</div>
+                        <span class="platform-badge">支持 .csv / .xlsx</span>
+                    </div>
+                    <p style="font-size:12.5px; color:var(--text-secondary); margin-bottom:14px;">
+                        支持直接上传导出的表格文件批量补录多天、多平台历史数据。中英文表头均可自动识别。
+                    </p>
+
+                    <div class="upload-dropzone" onclick="document.getElementById('file-upload-input').click()">
+                        <div style="font-size:36px; margin-bottom:8px;">🌸📄</div>
+                        <div style="font-size:15px; font-weight:700; color:var(--primary-pink); margin-bottom:4px;">
+                            点击选择或拖拽上传 CSV / Excel (.xlsx) 表格文件
+                        </div>
+                        <div style="font-size:12px; color:var(--text-secondary);">
+                            支持字段：日期、平台、播放量、点赞数、评论数、分享数、主页访问、WhatsApp私信留资数、发布作品数、香水品类、主推作品
+                        </div>
+                        <input type="file" id="file-upload-input" accept=".csv,.xlsx" style="display:none" onchange="handleFileUpload(this)" />
+                    </div>
+
+                    <div class="ai-diagnosis-banner" style="margin-bottom:0;">
+                        <h4>💡 双轨制数据保障说明</h4>
+                        <p style="font-size:12.5px; margin-bottom:6px;">
+                            1. <strong>自动轨（每日 16:00）</strong>：APScheduler 定时触发，通过 <code>--remote-debugging-port=9222</code> 自动挂载您已登录的 Chrome 浏览器抓取 TikTok / IG / FB 昨日数据。
+                        </p>
+                        <p style="font-size:12.5px; margin-bottom:0;">
+                            2. <strong>手动轨（随时补录）</strong>：您通过左侧表单或上方表格导入的数据具有最高优先级，自动抓取任务不会覆盖您已手动校准过的记录。
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 历史数据列表管理 -->
+            <div class="chart-card">
+                <div class="card-title-row">
+                    <div class="card-title">🗄️ 本地 SQLite 数据库历史记录明细</div>
+                    <div style="display:flex; gap:8px; align-items:center;">
+                        <label style="font-size:12.5px; color:var(--text-secondary);">筛选平台：</label>
+                        <select id="entry-filter-platform" class="pink-select" onchange="loadMetricsTable()">
+                            <option value="ALL">全部平台 (All)</option>
+                            <option value="TikTok">TikTok</option>
+                            <option value="Instagram">Instagram</option>
+                            <option value="Facebook">Facebook</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="table-wrap">
+                    <table class="pink-table">
+                        <thead>
+                            <tr>
+                                <th>日期</th>
+                                <th>平台</th>
+                                <th>👤 抓取账号名称 & 🆔 账号ID</th>
+                                <th>播放/曝光</th>
+                                <th>赞/评/转</th>
+                                <th>主页访问</th>
+                                <th>💬 WhatsApp询盘</th>
+                                <th>🕒 最近抓取时间</th>
+                                <th>📡 每次抓取情况反馈</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="entry-metrics-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- 模态框：Chrome 远程调试、16:00 定时任务与 AI 大模型配置 -->
+    <!-- ======================================================== -->
+    <div class="modal-backdrop" id="settings-modal">
+        <div class="modal-card">
+            <div class="card-title-row" style="border-bottom:1.5px solid var(--card-border); padding-bottom:12px; margin-bottom:16px;">
+                <div class="card-title" style="font-size:18px;">⚙️ 自动化抓取 (Chrome 9222) 与 AI 大模型配置中心</div>
+                <button class="btn btn-outline btn-sm" onclick="closeSettingsModal()">✖ 关闭</button>
+            </div>
+
+            <form onsubmit="saveSystemSettings(event)">
+                <h4 style="font-size:14.5px; color:var(--primary-pink); margin-bottom:10px;">
+                    1️⃣ AI 大模型 API 配置（支持 DeepSeek / OpenAI / 兼容接口）
+                </h4>
+                <div class="form-grid" style="margin-bottom:16px;">
+                    <div class="form-group full-width">
+                        <label>🔑 API Key（留空则自动使用内置「中东香水外贸专家引擎」生成诊断）</label>
+                        <input type="password" id="set-api-key" class="pink-input" placeholder="sk-... (输入 DeepSeek 或 OpenAI API Key)" />
+                    </div>
+                    <div class="form-group">
+                        <label>🌐 API Base URL</label>
+                        <input type="text" id="set-base-url" class="pink-input" value="https://api.deepseek.com/v1" />
+                    </div>
+                    <div class="form-group">
+                        <label>🤖 模型名称 (Model)</label>
+                        <input type="text" id="set-model" class="pink-input" value="deepseek-chat" />
+                    </div>
+                </div>
+                <div style="display:flex; gap:8px; margin-bottom:18px; flex-wrap:wrap;">
+                    <button type="button" class="btn btn-soft btn-sm" onclick="applyLLMPreconfig('deepseek')">
+                        ⚡ 一键填入 DeepSeek 官方配置
+                    </button>
+                    <button type="button" class="btn btn-soft btn-sm" onclick="applyLLMPreconfig('openai')">
+                        ⚡ 一键填入 OpenAI (gpt-4o-mini) 配置
+                    </button>
+                </div>
+
+                <h4 style="font-size:14.5px; color:var(--primary-pink); margin-bottom:10px;">
+                    2️⃣ 每日北京时间 16:00 定时调度 & Chrome 远程调试端口配置
+                </h4>
+                <div class="form-grid" style="margin-bottom:14px;">
+                    <div class="form-group">
+                        <label>🔌 Chrome 调试端口 (--remote-debugging-port)</label>
+                        <input type="number" id="set-chrome-port" class="pink-input" value="9222" />
+                    </div>
+                    <div class="form-group">
+                        <label>⏰ 每日自动触发时间（北京时间 Asia/Shanghai）</label>
+                        <div style="display:flex; gap:6px; align-items:center;">
+                            <input type="number" id="set-sched-hour" class="pink-input" min="0" max="23" value="16" style="width:80px;" />
+                            <span>时</span>
+                            <input type="number" id="set-sched-min" class="pink-input" min="0" max="59" value="0" style="width:80px;" />
+                            <span>分</span>
+                        </div>
+                    </div>
+                </div>
+
+                <h4 style="font-size:14.5px; color:var(--primary-pink); margin-bottom:10px;">
+                    3️⃣ 抓取监控的三大平台社媒账号 ID 与账号名称配置
+                </h4>
+                <div class="form-grid" style="margin-bottom:16px;">
+                    <div class="form-group">
+                        <label>🎵 TikTok 账号名称</label>
+                        <input type="text" id="set-tk-name" class="pink-input" value="Royal Oud Perfume Factory 🇦🇪" />
+                    </div>
+                    <div class="form-group">
+                        <label>🆔 TikTok 账号 ID / Handle</label>
+                        <input type="text" id="set-tk-id" class="pink-input" value="@royal.oud.factory (ID: TK-88492015)" />
+                    </div>
+
+                    <div class="form-group">
+                        <label>📸 Instagram 账号名称</label>
+                        <input type="text" id="set-ig-name" class="pink-input" value="Arabian Velvet Perfume Gift Box" />
+                    </div>
+                    <div class="form-group">
+                        <label>🆔 Instagram 账号 ID / Handle</label>
+                        <input type="text" id="set-ig-id" class="pink-input" value="@arabian_luxury_scents (ID: IG-59301842)" />
+                    </div>
+
+                    <div class="form-group">
+                        <label>📘 Facebook 账号名称</label>
+                        <input type="text" id="set-fb-name" class="pink-input" value="Dubai & KSA Perfume OEM Wholesale Hub" />
+                    </div>
+                    <div class="form-group">
+                        <label>🆔 Facebook 账号 ID / Handle</label>
+                        <input type="text" id="set-fb-id" class="pink-input" value="@GCCPerfumeWholesale (ID: FB-100089452310)" />
+                    </div>
+                </div>
+
+                <div class="ai-diagnosis-banner" style="margin-bottom:16px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
+                        <h4 style="margin-bottom:0;">🌐 如何开启 Mac Chrome 远程调试模式（复用已登录社媒后台）：</h4>
+                        <button type="button" class="btn btn-primary btn-sm" onclick="launchChromeFromUI()">
+                            🚀 网页端一键拉起 Chrome 调试窗口 (9222)
+                        </button>
+                    </div>
+                    <p style="font-size:12.5px; margin-bottom:6px;">
+                        点击右上方按钮一键拉起，或在终端运行 <code>./launch_chrome_debug.sh</code> 启动谷歌浏览器并登录好 TikTok / Instagram / Facebook 创作者后台：
+                    </p>
+                    <div class="code-block">/Applications/Google\ Chrome.app/Contents/MacOS/Google\ Chrome --remote-debugging-port=9222 --user-data-dir="$HOME/.chrome-perfume-workbench"</div>
+                    <p style="font-size:12px; color:var(--text-secondary); margin-bottom:0;" id="modal-chrome-live-status">
+                        正在检测本地 9222 端口状态...
+                    </p>
+                </div>
+
+                <div style="display:flex; justify-content:flex-end; gap:10px;">
+                    <button type="button" class="btn btn-outline" onclick="closeSettingsModal()">取消</button>
+                    <button type="submit" class="btn btn-primary">💾 保存配置并生效</button>
+                </div>
+            </form>
+
+            <!-- 最近定时与手动任务运行日志 -->
+            <div style="margin-top:20px; border-top:1px dashed var(--card-border); padding-top:14px;">
+                <h4 style="font-size:13.5px; color:var(--text-secondary); margin-bottom:8px;">📜 最近任务执行日志 (SQLite 存档)</h4>
+                <div id="modal-task-logs" style="font-size:12px; color:var(--text-secondary); max-height:130px; overflow-y:auto;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast 提示容器 -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <script src="js/seed_data.js?v=20261123_v4"></script>
+    <script src="js/app.js?v=20261123_v4"></script>
+</body>
+</html>
